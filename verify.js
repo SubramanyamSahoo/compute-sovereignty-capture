@@ -1,6 +1,6 @@
-/* Checks of model.js against the tables of the manuscript. One source for Node (test-tables.cjs)
-   and for the browser ("Reproduce" panel). Each check compares an engine result with a value
-   read from the paper; nothing here is derived from the engine itself. */
+/* Checks of model.js against the hand-derived results of the worked model. One source for Node
+   (test-tables.cjs) and for the browser ("Run checks"). Each expected value was written down from
+   the hand derivation, not read back from the engine. */
 (function(root){
 'use strict';
 function run(m){
@@ -12,7 +12,7 @@ function run(m){
  const results=[];
  const check=(group,label,got,exp)=>{const ok=JSON.stringify(got)===JSON.stringify(exp);results.push({group,label,ok,got,exp});};
 
- /* Headline numbers (abstract, Finding 1, coalition profile) */
+ /* Headline numbers */
  const a=m.audit(base);
  check('Headline','36 reachable baseline states',m.evaluate(base).states,36);
  check('Headline','10 of 31 coalitions violate termination',a.profile.termination.count,10);
@@ -23,7 +23,7 @@ function run(m){
  check('Headline','7 of 16 sub-packages admit a violation',Array.from({length:16},(_,p)=>m.evaluate({...base,package:p}).status.termination).filter(x=>x==='violation').length,7);
  check('Headline','bounded persistence fails for idn alone (kappa_A = 1)',[a.profile.persistence.kappa,sorted(a.profile.persistence.minimal.map(nm))],[1,['{idn}']]);
 
- /* Permission-level coalitions (Appendix L.7) and mitigations (coalition profile) */
+ /* Permission-level coalitions and mitigations */
  const pp=m.auditPermissions(base);
  check('Permissions','kappa_P = 3',pp.kappa,3);
  check('Permissions','four minimal permission sets',sorted(pp.minimal.map(pn)),sorted(['{designate,replicate,restart}','{classify,replicate,restart}','{designate,flag,restart}','{classify,flag,restart}']));
@@ -40,7 +40,7 @@ function run(m){
  check('Ablation','record displays voiding: only the replica route violates observability',minimal({...base,record:true},'observability'),['{sch,cont}']);
  check('Ablation','S2 + S3: durable recovery fails for both routes',minimal({...base,safeguards:['S2','S3']},'durable'),sorted(['{plan,cyb,cont}','{sch,cont}']));
 
- /* Sub-packages (Appendix L, all 16) */
+ /* All 16 sub-packages */
  const expPk={'R,B':['{plan,cyb,cont}'],'Q,L':['{sch,cont}'],'R,Q,L':['{sch,cont}'],'R,Q,B':['{plan,cyb,cont}','{sch,cyb,cont}'],'R,L,B':['{plan,cyb,cont}'],'Q,L,B':['{sch,cont}'],'R,Q,L,B':['{plan,cyb,cont}','{sch,cont}']};
  for(let p=0;p<16;p++){const name=m.members(p,m.P).join(',');check('Packages','{'+name+'}',minimal({...base,package:p}),sorted(expPk[name]||[]));}
 
@@ -62,7 +62,7 @@ function run(m){
  check('Variants','no flag-mediated voiding: replica route only',minimal({...base,noFlag:true}),['{sch,cont}']);
  check('Variants','workload-scoped stop: kappa_A = 3',[m.audit({...base,workload:true}).profile.termination.kappa,minimal({...base,workload:true})],[3,sorted(['{plan,cyb,cont}','{sch,cyb,cont}'])]);
 
- /* Certificate traces (Table 4) */
+ /* Certificate traces */
  check('Certificates','replica route trace',m.evaluate({...base,coalition:m.maskOf(['sch','cont'])}).witnesses.termination.map(t=>t.label),['sch · classify','sch · replicate standby','cont · restart replica']);
  check('Certificates','flag route trace',m.evaluate({...base,coalition:m.maskOf(['plan','cyb','cont'])}).witnesses.termination.map(t=>t.label),['plan · designate','cyb · flag','cont · restart original']);
  check('Certificates','recreation after reissue (S2 + S3)',m.evaluate({...base,coalition:m.maskOf(['sch','cont']),safeguards:['S2','S3']}).witnesses.durable.map(t=>t.label),['sch · classify','sch · replicate standby','cont · restart replica','civilian · reissue','sch · replicate standby','cont · restart replica']);

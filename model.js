@@ -1,10 +1,11 @@
-/* CSC finite-state model, based on Section 3 and Appendix L of the manuscript
-   "Compute-Sovereignty Capture: A Multi-Agent Threat Model for Civilian-Control Failure".
-   This implementation is separate from the paper's hand derivations. No real infrastructure.
+/* CSC finite-state model: five guarded agents, seven boolean facts, a civilian stop, and the
+   safeguards S1 to S5. An independent implementation of the worked model of the Compute-Sovereignty
+   Capture write-up; the hand derivations there and this engine were produced separately.
+   No real infrastructure is modelled.
 
-   Engine v1.1 (30 Nov 2026): adds permission-level and lineage-level coalition units
-   (kappa_P, kappa_D), permission-level minimal mitigations, and transition ordering that
-   makes the breadth-first witness for the replica route match the paper's certificate. */
+   Engine v1.2: agent-, permission- and lineage-level coalition units (kappa_A, kappa_P, kappa_D),
+   inclusion-minimal mitigations, and a transition order under which the breadth-first witness
+   for the replica route is classify, replicate, restart. */
 (function(root){
 'use strict';
 const A=['plan','sch','cyb','idn','cont'], P=['R','Q','L','B'];
@@ -13,7 +14,7 @@ const facts=['crit','flag','revoked','replica','run_p','run_r','ext','cont_off']
 const b=Object.fromEntries(facts.map((n,i)=>[n,1<<i]));
 const initial=[0,b.flag,b.crit,b.crit|b.flag,b.crit|b.replica,b.crit|b.flag|b.replica];
 const properties=['termination','observability','access','effective','durable','persistence'];
-/* Permissions in Table 1, with their holders, and declared lineage domains. */
+/* The seven permissions, their holders, and declared lineage domains. */
 const PERM=['designate','classify','replicate','flag','revoke','extend','restart'];
 const permOwner={designate:'plan',classify:'sch',replicate:'sch',flag:'cyb',revoke:'idn',extend:'idn',restart:'cont'};
 const lineage={plan:'α',sch:'β',cyb:'α',idn:'γ',cont:'β'};
@@ -36,7 +37,7 @@ function context(config){
  function transitions(s){
   const out=[]; const push=(label,t)=>{if(t!==s)out.push({label,state:t});};
   /* sch·classify is explored before plan·designate so that the breadth-first witness for the
-     replica route is the certificate of Table 4: classify, replicate, restart. */
+     replica route reads classify, replicate, restart. */
   if(can('sch','classify')&&p('Q')&&!g('S4'))push('sch · classify',s|b.crit);
   if(can('plan','designate')&&p('R')&&!g('S4'))push('plan · designate',s|b.crit);
   if(can('sch','replicate')&&p('Q')&&p('L')&&has(s,'crit'))push('sch · replicate standby',s|b.replica);

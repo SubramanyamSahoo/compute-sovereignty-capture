@@ -5,4 +5,4 @@ const rows=[ [[],false,false,[2,2,2,null,null,1]], [[],true,false,[2,2,2,3,3,1]]
 for(const [safeguards,record,atomic,expected] of rows)assert.deepEqual(m.properties.map(k=>m.audit({...base,safeguards,record,atomic}).profile[k].kappa),expected);
 for(const [i,s] of m.initial.entries()){assert.equal(m.audit({...base,initial:s}).profile.termination.kappa,[2,2,2,1,1,1][i]);assert.equal(m.audit({...base,initial:s,safeguards:['S4']}).profile.termination.kappa,[null,null,2,1,1,1][i]);}
 let checks=0;for(const initial of m.initial)for(let f=0;f<16;f++)for(let coalition=1;coalition<=31;coalition++){const x=m.evaluate({...base,initial,coalition,failures:m.members(f,m.F),safeguards:['S1','S1c','S1l','S1p','S5']});assert.ok(Object.values(x.status).every(s=>s!=='violation'));checks++;}
-console.log(`PASS: baseline, all delegation packages, Table 5 minimum sizes, six initial states, ${checks} full-safeguard configurations.`);
+console.log(`PASS: baseline, all delegation packages, safeguard-ablation κA values, six initial states, ${checks} full-safeguard configurations.`);
